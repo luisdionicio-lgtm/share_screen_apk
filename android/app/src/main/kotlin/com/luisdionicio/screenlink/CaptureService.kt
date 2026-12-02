@@ -1,4 +1,4 @@
-package com.example.scream_link
+package com.luisdionicio.screenlink
 
 import android.app.Notification
 import android.app.NotificationChannel

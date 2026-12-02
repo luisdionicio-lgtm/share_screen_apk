@@ -1,4 +1,4 @@
-package com.example.scream_link
+package com.luisdionicio.screenlink
 
 import android.app.UiModeManager
 import android.content.Context
@@ -113,6 +113,7 @@ class MainActivity : FlutterActivity() {
     }
     private fun advertise(port: Int) {
         unadvertise()
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val info = NsdServiceInfo().apply {
             serviceName = "ScreenLink ${Build.MODEL}"
             serviceType = "_screenlink._tcp."
@@ -128,6 +129,7 @@ class MainActivity : FlutterActivity() {
         nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registration)
     }
     private fun unadvertise() {
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         registration?.let { try { nsd.unregisterService(it) } catch (_: Exception) {} }
         registration = null; serviceName = null
     }

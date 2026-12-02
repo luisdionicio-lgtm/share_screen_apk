@@ -207,7 +207,8 @@ class StreamEngine extends ChangeNotifier {
         await ws.close();
         return;
       }
-      if (stream.current is! String || (stream.current as String).length > 1024) {
+      if (stream.current is! String ||
+          (stream.current as String).length > 1024) {
         throw const FormatException('Solicitud inválida');
       }
       final hello = jsonDecode(stream.current as String) as Map;
@@ -521,43 +522,69 @@ class StreamEngine extends ChangeNotifier {
     _statsTimer?.cancel();
     _connectTimeout?.cancel();
     _retryTimer?.cancel();
-    _send({'type': 'stop'});
-    await _socketSub?.cancel();
-    _socketSub = null;
-    final socket = _socket;
-    _socket = null;
-    await socket?.close();
-    await _server?.close(force: true);
-    _server = null;
-    await _peer?.close();
-    await _peer?.dispose();
-    _peer = null;
-    if (rendererReady) renderer.srcObject = null;
-    for (final stream in [_capture, _microphone]) {
-      if (stream == null) continue;
-      for (final track in stream.getTracks()) {
-        await track.stop();
+    final failures = <String>[];
+    Future<void> release(Future<void> Function() action) async {
+      try {
+        await action();
+      } catch (e) {
+        failures.add('$e');
       }
-      await stream.dispose();
     }
-    _capture = null;
-    _microphone = null;
+
     try {
-      await platform.stopCaptureService();
-      await platform.unadvertise();
-    } catch (_) {}
-    _pending.clear();
-    _attempts.clear();
-    _remoteSet = false;
-    _lastBytes = null;
-    _lastStats = null;
-    fps = null;
-    rttMs = null;
-    bitrateMbps = null;
-    resolution = '—';
-    muted = false;
-    state = LinkState.idle;
-    _stopping = false;
-    _notify();
+      _send({'type': 'stop'});
+      final sub = _socketSub;
+      _socketSub = null;
+      await release(() async {
+        await sub?.cancel();
+      });
+      final socket = _socket;
+      _socket = null;
+      await release(() async {
+        await socket?.close().timeout(const Duration(seconds: 2));
+      });
+      final server = _server;
+      _server = null;
+      await release(() async {
+        await server?.close(force: true);
+      });
+      for (final stream in [_capture, _microphone]) {
+        if (stream == null) continue;
+        for (final track in stream.getTracks()) {
+          await release(track.stop);
+        }
+        await release(stream.dispose);
+      }
+      _capture = null;
+      _microphone = null;
+      final peer = _peer;
+      _peer = null;
+      await release(() async {
+        await peer?.close();
+      });
+      await release(() async {
+        await peer?.dispose();
+      });
+      if (rendererReady) renderer.srcObject = null;
+      await release(platform.stopCaptureService);
+      await release(platform.unadvertise);
+    } finally {
+      _pending.clear();
+      _attempts.clear();
+      _remoteSet = false;
+      _lastBytes = null;
+      _lastStats = null;
+      fps = null;
+      rttMs = null;
+      bitrateMbps = null;
+      resolution = '—';
+      muted = false;
+      state = LinkState.idle;
+      if (failures.isNotEmpty) {
+        error = 'La sesión terminó con un error de limpieza: ${failures.first}';
+      }
+      _stopping = false;
+      _notify();
+    }
   }
 }
