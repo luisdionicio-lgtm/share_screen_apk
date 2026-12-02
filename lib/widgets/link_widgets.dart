@@ -51,7 +51,18 @@ class LinkCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: LinkColors.surface,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          color.withValues(alpha: .20),
+          LinkColors.surface.withValues(alpha: .95),
+          color.withValues(alpha: .13),
+        ],
+      ),
+      boxShadow: [
+        BoxShadow(color: color.withValues(alpha: .10), blurRadius: 18),
+      ],
       borderRadius: BorderRadius.circular(24),
       border: Border.all(color: color.withValues(alpha: .35)),
     ),
@@ -62,9 +73,9 @@ class LinkCard extends StatelessWidget {
 class LinkLogo extends StatelessWidget {
   const LinkLogo({super.key});
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     children: [
-      Icon(Icons.connected_tv_rounded, color: Colors.cyanAccent, size: 76),
+      Image.asset('assets/branding/screenlink.png', width: 120, height: 120),
       SizedBox(height: 16),
       Text(
         'SCREENLINK',

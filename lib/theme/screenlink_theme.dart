@@ -12,14 +12,14 @@ abstract final class LinkColors {
 
 ThemeData screenLinkTheme() => ThemeData(
   brightness: Brightness.dark,
-  scaffoldBackgroundColor: LinkColors.background,
+  scaffoldBackgroundColor: Colors.transparent,
   colorScheme: ColorScheme.fromSeed(
     seedColor: LinkColors.blue,
     brightness: Brightness.dark,
     surface: LinkColors.surface,
   ),
   appBarTheme: const AppBarTheme(
-    backgroundColor: LinkColors.background,
+    backgroundColor: Colors.transparent,
     centerTitle: false,
   ),
   cardTheme: CardThemeData(

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'features/home_page.dart';
+import 'features/mode_page.dart';
+import 'widgets/neon_background.dart';
 import 'features/settings_page.dart';
 import 'features/devices_page.dart';
 import 'features/connection_page.dart';
@@ -25,6 +27,7 @@ class ScreenLinkApp extends StatelessWidget {
     title: 'ScreenLink',
     debugShowCheckedModeBanner: false,
     theme: screenLinkTheme(),
+    builder: (context, child) => NeonBackground(child: child!),
     home: const ScreenLinkShell(),
   );
 }
@@ -89,7 +92,7 @@ class _ScreenLinkShellState extends State<ScreenLinkShell>
     );
   }
 
-  void discover([bool app = false]) {
+  void discover([bool? app]) {
     if (engine.active) {
       session();
       return;
@@ -97,8 +100,24 @@ class _ScreenLinkShellState extends State<ScreenLinkShell>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            DevicesPage(platform: platform, onSelected: (d) => connect(d, app)),
+        builder: (_) => DevicesPage(
+          platform: platform,
+          onSelected: (d) {
+            if (app != null) {
+              connect(d, app);
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ModePage(
+                    deviceName: d.name,
+                    onSelected: (mode) => connect(d, mode),
+                  ),
+                ),
+              );
+            }
+          },
+        ),
       ),
     );
   }
@@ -160,7 +179,7 @@ class _ScreenLinkShellState extends State<ScreenLinkShell>
             ),
             SizedBox(height: 24),
             Text(
-              'Android primero · WebRTC local\n\nLa calidad depende del hardware y del Wi-Fi. RTT mide ida y vuelta de red; no mide el retraso total de video. El contenido protegido puede bloquear su captura.\n\niPhone e iOS: fase posterior con ReplayKit. Audio interno de aplicaciones: pendiente de implementación; el micrófono es opcional.',
+              'Android primero · WebRTC local\n\nLa calidad depende del hardware y del Wi-Fi. RTT mide ida y vuelta de red; no mide el retraso total de video. El contenido protegido puede bloquear su captura.\n\niPhone e iOS: fase posterior con ReplayKit. Audio interno: Android 10+ y aplicaciones que permiten captura. El micrófono es opcional.',
             ),
           ],
         ),
