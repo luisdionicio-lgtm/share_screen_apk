@@ -148,7 +148,8 @@ class SessionPage extends StatelessWidget {
                               spacing: 12,
                               runSpacing: 12,
                               children: [
-                                if (e.settings.microphone)
+                                if (e.settings.microphone ||
+                                    e.settings.internalAudio)
                                   FilledButton.tonalIcon(
                                     onPressed: e.toggleAudio,
                                     icon: Icon(

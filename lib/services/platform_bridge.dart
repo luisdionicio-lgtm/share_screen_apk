@@ -29,8 +29,12 @@ class PlatformBridge {
   Future<void> advertise(int port) =>
       channel.invokeMethod('advertise', {'port': port});
   Future<void> unadvertise() => channel.invokeMethod('unadvertise');
-  Future<void> startCaptureService() =>
-      channel.invokeMethod('startCaptureService');
+  Future<void> startCaptureService({bool microphone = false}) =>
+      channel.invokeMethod('startCaptureService', {'microphone': microphone});
+  Future<bool> captureActive() async =>
+      await channel.invokeMethod<bool>('captureActive') ?? false;
+  Future<bool> requestAudioPermission() async =>
+      await channel.invokeMethod<bool>('requestAudioPermission') ?? false;
   Future<void> stopCaptureService() =>
       channel.invokeMethod('stopCaptureService');
 }

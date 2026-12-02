@@ -94,7 +94,11 @@ class _ConnectionPageState extends State<ConnectionPage> {
         ),
         const SizedBox(height: 12),
         Text(
-          '${widget.settings.quality} · hasta ${widget.settings.fps} FPS\nAudio: ${widget.settings.microphone ? 'micrófono' : 'desactivado'}',
+          '${widget.settings.quality} · hasta ${widget.settings.fps} FPS\nAudio: ${widget.settings.internalAudio
+              ? 'aplicaciones compatibles'
+              : widget.settings.microphone
+              ? 'micrófono'
+              : 'desactivado'}',
         ),
         const SizedBox(height: 24),
         LinkButton(
@@ -120,7 +124,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
         ),
         const SizedBox(height: 20),
         const Text(
-          'El audio interno de aplicaciones todavía no está habilitado. Contenido protegido por DRM puede aparecer negro.',
+          'El audio interno solo se comparte cuando la aplicación lo permite. Contenido protegido por DRM puede aparecer negro.',
         ),
       ],
     ),

@@ -50,6 +50,21 @@ class SettingsPage extends StatelessWidget {
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
+          title: const Text('Audio de las aplicaciones'),
+          subtitle: const Text(
+            'Android 10+. Solo apps que permiten AudioPlaybackCapture; DRM y algunas apps bloquean el sonido.',
+          ),
+          value: settings.internalAudio,
+          onChanged: locked
+              ? null
+              : (v) {
+                  settings.internalAudio = v;
+                  if (v) settings.microphone = false;
+                  settings.save();
+                },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
           title: const Text('Audio del micrófono'),
           subtitle: const Text(
             'Requiere permiso. No equivale al audio interno de las aplicaciones.',
@@ -59,6 +74,7 @@ class SettingsPage extends StatelessWidget {
               ? null
               : (v) {
                   settings.microphone = v;
+                  if (v) settings.internalAudio = false;
                   settings.save();
                 },
         ),

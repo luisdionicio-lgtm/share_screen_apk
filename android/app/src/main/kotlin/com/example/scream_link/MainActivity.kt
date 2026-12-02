@@ -26,6 +26,7 @@ class MainActivity : FlutterActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val resolving = java.util.ArrayDeque<NsdServiceInfo>()
     private var busy = false
+    private var audioPermissionResult: MethodChannel.Result? = null
     private var serviceName: String? = null
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -40,15 +41,25 @@ class MainActivity : FlutterActivity() {
                     "info" -> {
                         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                         val wifi = cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
+                        val localNetwork = cm.allNetworks.firstOrNull {
+                            val caps = cm.getNetworkCapabilities(it)
+                            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true || caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
+                        }
+                        val ip = localNetwork?.let { cm.getLinkProperties(it)?.linkAddresses?.firstOrNull { a -> a.address is java.net.Inet4Address }?.address?.hostAddress }
                         val tv = (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
-                        result.success(mapOf("name" to Build.MODEL, "sdk" to Build.VERSION.SDK_INT, "wifi" to wifi, "tv" to tv))
+                        result.success(mapOf("name" to Build.MODEL, "sdk" to Build.VERSION.SDK_INT, "wifi" to wifi, "tv" to tv, "ip" to ip))
                     }
                     "discover" -> { discover(); result.success(null) }
                     "stopDiscovery" -> { stopDiscovery(); result.success(null) }
                     "advertise" -> { advertise(call.argument<Int>("port")!!); result.success(null) }
                     "unadvertise" -> { unadvertise(); result.success(null) }
+                    "captureActive" -> result.success(com.cloudwebrtc.webrtc.PlaybackCapture.projection != null)
+                    "requestAudioPermission" -> {
+                        if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) result.success(true)
+                        else { audioPermissionResult = result; requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 2402) }
+                    }
                     "startCaptureService" -> {
-                        val intent = Intent(this, CaptureService::class.java)
+                        val intent = Intent(this, CaptureService::class.java).putExtra("microphone", call.argument<Boolean>("microphone") == true)
                         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
                         handler.postDelayed({ result.success(null) }, 350)
                     }
@@ -57,6 +68,10 @@ class MainActivity : FlutterActivity() {
                 }
             } catch (e: Exception) { result.error("PLATFORM", e.message, null) }
         }
+    }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 2402) { audioPermissionResult?.success(grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED); audioPermissionResult = null }
     }
     private fun discover() {
         stopDiscovery()

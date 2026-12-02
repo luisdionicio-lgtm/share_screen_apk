@@ -51,6 +51,7 @@ class StreamEngine extends ChangeNotifier {
   Timer? _retryTimer;
   bool _remoteSet = false;
   bool _stopping = false;
+  int _generation = 0;
   final List<RTCIceCandidate> _pending = [];
   Future<void> _messageQueue = Future.value();
   bool get active =>
@@ -132,10 +133,10 @@ class StreamEngine extends ChangeNotifier {
     }
   }
 
-  void _armTimeout() {
+  void _armTimeout({int seconds = 25}) {
     _connectTimeout?.cancel();
     _connectTimeout = Timer(
-      const Duration(seconds: 25),
+      Duration(seconds: seconds),
       () => _fail('La TV no respondió. Revisa la red y vuelve a conectar.'),
     );
   }
@@ -156,8 +157,11 @@ class StreamEngine extends ChangeNotifier {
           .where((a) => !a.isLoopback)
           .map((a) => a.address)
           .toList();
-      address =
-          '${ips.isEmpty ? 'IP no disponible' : ips.first}:${_server!.port}';
+      final info = await platform.info();
+      final ip =
+          info['ip'] as String? ??
+          (ips.isEmpty ? 'IP no disponible' : ips.first);
+      address = '$ip:${_server!.port}';
       _server!.listen(
         _handleRequest,
         onError: (Object e) => _fail('Error del receptor: $e'),
@@ -172,6 +176,8 @@ class StreamEngine extends ChangeNotifier {
 
   final Map<String, int> _attempts = {};
   Future<void> _handleRequest(HttpRequest request) async {
+    bool ownsSession = false;
+    WebSocket? requestSocket;
     try {
       if (request.uri.path != '/screenlink' ||
           !WebSocketTransformer.isUpgradeRequest(request)) {
@@ -192,6 +198,7 @@ class StreamEngine extends ChangeNotifier {
       }
       // PIN is not placed in a URL or discovery broadcast.
       final ws = await WebSocketTransformer.upgrade(request);
+      requestSocket = ws;
       final stream = StreamIterator(ws);
       final arrived = await stream.moveNext().timeout(
         const Duration(seconds: 10),
@@ -199,6 +206,9 @@ class StreamEngine extends ChangeNotifier {
       if (!arrived) {
         await ws.close();
         return;
+      }
+      if (stream.current is! String || (stream.current as String).length > 1024) {
+        throw const FormatException('Solicitud inválida');
       }
       final hello = jsonDecode(stream.current as String) as Map;
       if (hello['type'] != 'pair' || hello['pin'] != pin) {
@@ -212,12 +222,13 @@ class StreamEngine extends ChangeNotifier {
         return;
       }
       _socket = ws;
+      ownsSession = true;
       ws.pingInterval = const Duration(seconds: 10);
       peerName = 'Celular Android';
       await _createPeer();
       state = LinkState.connecting;
       _send({'type': 'ready'});
-      _armTimeout();
+      _armTimeout(seconds: 180);
       _notify();
       while (await stream.moveNext()) {
         await _handleMessage(stream.current);
@@ -227,7 +238,10 @@ class StreamEngine extends ChangeNotifier {
       }
     } catch (e) {
       // Malformed unauthenticated requests must not stop an active session.
-      if (_socket == null) return;
+      if (!ownsSession) {
+        await requestSocket?.close();
+        return;
+      }
       if (!_stopping) await _fail('Error de señalización: $e');
     }
   }
@@ -238,6 +252,7 @@ class StreamEngine extends ChangeNotifier {
     required bool singleApp,
   }) async {
     await stop();
+    final generation = _generation;
     receiving = false;
     appCast = singleApp;
     error = null;
@@ -314,14 +329,22 @@ class StreamEngine extends ChangeNotifier {
       state = LinkState.capturing;
       _notify();
       // Android consent must precede starting a mediaProjection foreground service.
+      if (settings.internalAudio || settings.microphone) {
+        if (!await platform.requestAudioPermission()) {
+          throw StateError(
+            'Se necesita permiso de audio para la opción seleccionada. Puedes desactivarlo en Configuración.',
+          );
+        }
+      }
       final granted = await Helper.requestCapturePermission(
         fullScreenOnly: !singleApp,
       );
+      if (generation != _generation) return;
       if (!granted) throw StateError('No autorizaste compartir la pantalla.');
-      await platform.startCaptureService();
+      await platform.startCaptureService(microphone: settings.microphone);
       _capture = await navigator.mediaDevices.getDisplayMedia({
-        'video': true,
-        'audio': false,
+        'video': {'height': settings.height, 'frameRate': settings.fps},
+        'audio': settings.internalAudio,
       });
       for (final track in _capture!.getVideoTracks()) {
         track.onEnded = () {
@@ -330,7 +353,7 @@ class StreamEngine extends ChangeNotifier {
           }
         };
       }
-      if (settings.microphone) {
+      if (settings.microphone && !settings.internalAudio) {
         _microphone = await navigator.mediaDevices.getUserMedia({
           'audio': true,
           'video': false,
@@ -352,6 +375,9 @@ class StreamEngine extends ChangeNotifier {
         for (final track in _microphone!.getAudioTracks()) {
           await _peer!.addTrack(track, _microphone!);
         }
+      }
+      for (final track in _capture!.getAudioTracks()) {
+        await _peer!.addTrack(track, _capture!);
       }
       final offer = await _peer!.createOffer();
       await _peer!.setLocalDescription(offer);
@@ -417,7 +443,7 @@ class StreamEngine extends ChangeNotifier {
     if (receiving || !live) return;
     final pause = state != LinkState.paused;
     for (final t in _capture?.getTracks() ?? <MediaStreamTrack>[]) {
-      t.enabled = !pause;
+      t.enabled = !pause && (t.kind != 'audio' || !muted);
     }
     for (final t in _microphone?.getTracks() ?? <MediaStreamTrack>[]) {
       t.enabled = !pause && !muted;
@@ -429,7 +455,10 @@ class StreamEngine extends ChangeNotifier {
 
   void toggleAudio() {
     muted = !muted;
-    for (final t in _microphone?.getAudioTracks() ?? <MediaStreamTrack>[]) {
+    for (final t in [
+      ...?_microphone?.getAudioTracks(),
+      ...?_capture?.getAudioTracks(),
+    ]) {
       t.enabled = !muted && state != LinkState.paused;
     }
     _notify();
@@ -439,6 +468,12 @@ class StreamEngine extends ChangeNotifier {
   DateTime? _lastStats;
   Future<void> _stats() async {
     try {
+      if (!receiving && Platform.isAndroid && !await platform.captureActive()) {
+        await _fail(
+          'Android detuvo la captura de pantalla. Vuelve a autorizarla para continuar.',
+        );
+        return;
+      }
       final reports = await _peer?.getStats() ?? [];
       final now = DateTime.now();
       for (final r in reports) {
@@ -482,6 +517,7 @@ class StreamEngine extends ChangeNotifier {
   Future<void> stop() async {
     if (_stopping) return;
     _stopping = true;
+    _generation++;
     _statsTimer?.cancel();
     _connectTimeout?.cancel();
     _retryTimer?.cancel();
