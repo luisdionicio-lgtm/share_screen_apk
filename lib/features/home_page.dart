@@ -9,12 +9,12 @@ class HomePage extends StatelessWidget {
     required this.wifi,
     required this.onDiscover,
     required this.onMode,
-    required this.onReceive,
+    required this.onVideo,
   });
   final bool wifi;
   final VoidCallback onDiscover;
   final void Function(bool) onMode;
-  final VoidCallback onReceive;
+  final VoidCallback onVideo;
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(24),
@@ -52,7 +52,7 @@ class HomePage extends StatelessWidget {
           Expanded(
             child: _mode(
               'Screen Mirroring',
-              'Comparte toda tu pantalla',
+              'Transmisión del sistema',
               Icons.screenshot_monitor,
               false,
             ),
@@ -61,7 +61,7 @@ class HomePage extends StatelessWidget {
           Expanded(
             child: _mode(
               'AppCast',
-              'Selector oficial de Android',
+              'Apps con Google Cast',
               Icons.apps_rounded,
               true,
             ),
@@ -70,13 +70,13 @@ class HomePage extends StatelessWidget {
       ),
       const SizedBox(height: 24),
       OutlinedButton.icon(
-        onPressed: onReceive,
+        onPressed: onVideo,
         icon: const Icon(Icons.tv_rounded),
-        label: const Text('Usar este dispositivo como receptor'),
+        label: const Text('Compartir un video'),
       ),
       const SizedBox(height: 16),
       const Text(
-        'Abre ScreenLink en tu Android TV o Google TV en modo receptor. La transmisión viaja por tu red local.',
+        'Tu TV utiliza Google Cast integrado. Solo necesitas instalar ScreenLink en el celular.',
         textAlign: TextAlign.center,
         style: TextStyle(color: LinkColors.secondary),
       ),

@@ -12,12 +12,14 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
+    private val castBridge by lazy { CastBridge(this) }
+    private var videoResult: MethodChannel.Result? = null
     private lateinit var nsd: NsdManager
     private var sink: EventChannel.EventSink? = null
     private var discovery: NsdManager.DiscoveryListener? = null
@@ -37,7 +39,19 @@ class MainActivity : FlutterActivity() {
         })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "screenlink/platform").setMethodCallHandler { call, result ->
             try {
+                if (castBridge.handle(call, result)) return@setMethodCallHandler
                 when (call.method) {
+                    "openWifi" -> { startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)); result.success(null) }
+                    "openSystemCast" -> {
+                        val intent = Intent(android.provider.Settings.ACTION_CAST_SETTINGS)
+                        if (intent.resolveActivity(packageManager) == null) throw IllegalStateException("Este celular no ofrece ajustes de transmisión. Usa Google Home si está disponible.")
+                        startActivity(intent); result.success(null)
+                    }
+                    "pickVideo" -> {
+                        if (videoResult != null) throw IllegalStateException("Ya hay un selector abierto")
+                        videoResult = result
+                        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "video/*"; addCategory(Intent.CATEGORY_OPENABLE) }, 2403)
+                    }
                     "info" -> {
                         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                         val wifi = cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
@@ -68,6 +82,29 @@ class MainActivity : FlutterActivity() {
                 }
             } catch (e: Exception) { result.error("PLATFORM", e.message, null) }
         }
+    }
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 2403) return
+        val result = videoResult ?: return; videoResult = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) { result.success(null); return }
+        Thread {
+            try {
+                var name = "Video del celular"
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) name = it.getString(0) ?: name
+                }
+                val mime = contentResolver.getType(uri) ?: "video/mp4"
+                val dest = java.io.File.createTempFile("screenlink-cast-", ".video", cacheDir)
+                contentResolver.openInputStream(uri).use { input ->
+                    requireNotNull(input) { "No se pudo leer el video" }
+                    dest.outputStream().use { output -> input.copyTo(output) }
+                }
+                handler.post { result.success(mapOf("path" to dest.absolutePath, "name" to name, "mime" to mime)) }
+            } catch (e: Exception) { handler.post { result.error("VIDEO", e.message, null) } }
+        }.start()
     }
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)

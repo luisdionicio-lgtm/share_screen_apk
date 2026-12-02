@@ -28,7 +28,8 @@ void main() {
     expect(find.text('AppCast'), findsOneWidget);
     await tester.tap(find.text('Configuración'));
     await tester.pumpAndSettle();
-    expect(find.text('Audio del micrófono'), findsOneWidget);
+    expect(find.text('Video y audio originales'), findsOneWidget);
+    expect(find.text('Usar este dispositivo como receptor'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Ayuda'));
     await tester.pumpAndSettle();
