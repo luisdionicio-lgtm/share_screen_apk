@@ -19,8 +19,8 @@ apksigner verify --verbose --print-certs build/app/outputs/flutter-apk/app-relea
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Emisor y receptor utilizan el mismo APK: en Android TV/Google TV inicia automáticamente como receptor, muestra IP/puerto/PIN y anuncia `_screenlink._tcp`. También puede usarse manualmente el botón de modo receptor en otro Android. No se requiere cuenta ni servicio en Internet.
+Versión 1.1: el APK se instala solo en el celular. La TV usa Google Cast integrado. La duplicación de pantalla se inicia con los ajustes de transmisión de Android. Ver docs/CAST.md; las instrucciones de receptor WebRTC de 1.0 son históricas y quedan fuera del flujo actual.
 
-Antes de subir a MediaFire: prueba el APK release en un televisor físico, control remoto/D-pad, pantalla completa, rotación del celular, audio de apps permitidas, pausa/reanudación, detener desde Android y una sesión prolongada. No prometer compatibilidad universal, 4K, 60 FPS sostenidos ni latencia cero.
+Antes de subir a MediaFire: prueba selección Google Cast y reproducción/pausa de un video local y por enlace en un televisor físico. Para duplicación, prueba la función de transmisión del sistema. No prometer compatibilidad universal, 4K, 60 FPS sostenidos ni latencia cero.
 
 El archivo APK es candidato para pruebas mientras la matriz de televisores no esté validada. Publicar un APK no valida por sí mismo la transmisión.

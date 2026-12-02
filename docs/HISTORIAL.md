@@ -38,3 +38,7 @@ Todos los commits listados fueron enviados al repositorio oficial, rama main. La
 ## Siguiente paso
 
 El usuario probará su TV. Instalar también el APK en la Android TV/Google TV, abrir receptor, usar misma red y emparejar por PIN. Estado y limitaciones exactos en VALIDACION.md. No hay validación universal de fabricantes ni latencia cero. iPhone queda fuera de esta fase por indicación del usuario.
+
+## Corrección posterior 1.1
+
+El usuario aclaró que la TV no debe instalar ScreenLink. El flujo de receptor WebRTC descrito arriba corresponde a 1.0 y fue sustituido en la navegación por Google Cast integrado y acceso a duplicación Android. Commit `7d5ac41`, detalles y validación actual en CAST.md. APK 1.1 instalado en el Motorola y prueba física de TV a cargo del usuario.
