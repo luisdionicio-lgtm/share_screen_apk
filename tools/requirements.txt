@@ -1,0 +1,5 @@
+aiohttp>=3.12,<4
+aiortc>=1.14,<2
+zeroconf>=0.145,<1
+numpy>=2,<3
+Pillow>=11,<13
