@@ -1,30 +1,37 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scream_link/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('screenlink/platform'),
+          (call) async => call.method == 'info'
+              ? {'wifi': true, 'tv': false, 'sdk': 36}
+              : null,
+        );
+  });
+  testWidgets('Home and settings remain usable on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ScreenLinkApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Buscar televisores'), findsOneWidget);
+    expect(find.text('AppCast'), findsOneWidget);
+    await tester.tap(find.text('Configuración'));
+    await tester.pumpAndSettle();
+    expect(find.text('Audio del micrófono'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Ayuda'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tu pantalla, en grande'), findsOneWidget);
   });
 }
