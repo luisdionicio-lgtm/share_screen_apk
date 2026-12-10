@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../services/platform_bridge.dart';
@@ -27,6 +28,10 @@ class _BrowserSharePageState extends State<BrowserSharePage> {
   bool paused = false;
   bool disposed = false;
   bool remoteReady = false;
+  bool singleApp = false;
+  int sdk = 0;
+  int sessionMinutes = 0;
+  Timer? deadline;
   final pending = <RTCIceCandidate>[];
   final token = List.generate(
     24,
@@ -45,6 +50,7 @@ class _BrowserSharePageState extends State<BrowserSharePage> {
   Future<void> prepare() async {
     try {
       final info = await bridge.info();
+      sdk = info['sdk'] as int? ?? 0;
       final ip = info['ip'] as String?;
       if (ip == null) {
         throw StateError('Conecta el celular al Wi-Fi de la computadora.');
@@ -140,7 +146,7 @@ document.getElementById('full').onclick=()=>video.requestFullscreen();
     if (busy || live || socket == null) return;
     setState(() => busy = true);
     try {
-      if (!await Helper.requestCapturePermission(fullScreenOnly: true)) {
+      if (!await Helper.requestCapturePermission(fullScreenOnly: !singleApp)) {
         throw StateError('Captura no autorizada.');
       }
       if (disposed || socket == null) return;
@@ -170,6 +176,13 @@ document.getElementById('full').onclick=()=>video.requestFullscreen();
       await peer!.setLocalDescription(offer);
       send({'type': 'offer', 'sdp': offer.sdp});
       live = true;
+      deadline?.cancel();
+      if (sessionMinutes > 0) {
+        deadline = Timer(Duration(minutes: sessionMinutes), () async {
+          await stop();
+          update('Sesión finalizada por el temporizador.');
+        });
+      }
       update('Conectando video al navegador…');
     } catch (e) {
       await stop();
@@ -180,6 +193,7 @@ document.getElementById('full').onclick=()=>video.requestFullscreen();
   }
 
   Future<void> stop() async {
+    deadline?.cancel();
     send({'type': 'stop'});
     final capture = stream;
     stream = null;
@@ -225,6 +239,54 @@ document.getElementById('full').onclick=()=>video.requestFullscreen();
         if (address != null)
           SelectableText(address!, style: const TextStyle(fontSize: 20)),
         const SizedBox(height: 24),
+        Wrap(
+          spacing: 12,
+          children: [
+            OutlinedButton.icon(
+              onPressed: address == null
+                  ? null
+                  : () async {
+                      await Clipboard.setData(ClipboardData(text: address!));
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Dirección copiada')),
+                        );
+                      }
+                    },
+              icon: const Icon(Icons.copy),
+              label: const Text('Copiar dirección'),
+            ),
+          ],
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Compartir una sola app'),
+          subtitle: Text(
+            sdk >= 34
+                ? 'Elígela en el selector de Android. Oculta el resto de tus aplicaciones.'
+                : 'Disponible desde Android 14',
+          ),
+          value: singleApp,
+          onChanged: live || busy || sdk < 34
+              ? null
+              : (v) => setState(() => singleApp = v),
+        ),
+        DropdownButtonFormField<int>(
+          initialValue: sessionMinutes,
+          decoration: const InputDecoration(
+            labelText: 'Finalizar automáticamente',
+          ),
+          items: const [
+            DropdownMenuItem(value: 0, child: Text('Sin temporizador')),
+            DropdownMenuItem(value: 5, child: Text('Después de 5 minutos')),
+            DropdownMenuItem(value: 15, child: Text('Después de 15 minutos')),
+            DropdownMenuItem(value: 30, child: Text('Después de 30 minutos')),
+          ],
+          onChanged: live || busy
+              ? null
+              : (v) => setState(() => sessionMinutes = v!),
+        ),
+        const SizedBox(height: 20),
         Text(status),
         const SizedBox(height: 24),
         FilledButton.icon(
@@ -247,7 +309,7 @@ document.getElementById('full').onclick=()=>video.requestFullscreen();
         ],
         const SizedBox(height: 20),
         const Text(
-          'Video local de pantalla completa, sin audio en este modo. Requiere WebRTC en el navegador. El contenido protegido puede bloquear la captura. La conexión real debe validarse en el navegador receptor.',
+          'Video local de pantalla o de una sola app en Android compatible, sin audio en este modo. Requiere WebRTC en el navegador. El contenido protegido puede bloquear la captura. La conexión real debe validarse en el navegador receptor.',
         ),
       ],
     ),

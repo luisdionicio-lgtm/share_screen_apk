@@ -55,3 +55,12 @@ No hay una TV conectada en este entorno. El usuario realizará descubrimiento, c
 Se añadió el acceso «Compartir pantalla a Brave · red local» dentro de Conectar con tu TV. El celular sirve una página receptora temporal con URL aleatoria y señalización WebSocket local; MediaProjection y WebRTC envían video de pantalla completa con consentimiento. Incluye pausa, reanudación, detener y pantalla completa en el navegador. No incluye audio en este modo. No usa STUN/TURN ni un servidor externo.
 
 Se añadieron controles Cast para avanzar/retroceder diez segundos y detener video. Análisis y siete pruebas existentes aprobados; no cubren transmisión real hacia Brave. El entorno de este chat no tiene acceso a navegadores locales y Brave de computadora no figura entre las apps disponibles, por lo que no se afirma validación de extremo a extremo.
+
+## Funciones locales 1.2.0
+
+- Alternativa de una sola app mediante el selector oficial en Android 14+; el usuario debe elegir «Una aplicación» en ese selector. El interruptor habilita la elección, no fuerza por sí solo la selección del sistema.
+- Temporizador de finalización de captura: cinco, quince o treinta minutos desde el inicio, o sin límite. Se cancela al detener la sesión.
+- Copiar la dirección temporal al portapapeles del celular para abrirla en el receptor.
+- Persisten pausa, reanudación y detener. Este modo sigue siendo de video sin audio.
+
+Análisis sin incidencias y siete pruebas existentes aprobadas. Esas pruebas no certifican la selección de app, el temporizador durante captura real ni la recepción en Brave. La validación de navegador sigue pendiente por la restricción de acceso del entorno.
