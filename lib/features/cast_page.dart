@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'browser_share_page.dart';
+import 'brave_tv_page.dart';
 
 import '../services/cast_controller.dart';
 import '../widgets/link_widgets.dart';
@@ -37,6 +38,14 @@ class _CastPageState extends State<CastPage> {
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const BraveTvPage()),
+              ),
+              icon: const Icon(Icons.tv),
+              label: const Text('Mostrar Brave en la TV'),
+            ),
             OutlinedButton.icon(
               onPressed: () => Navigator.push(
                 context,

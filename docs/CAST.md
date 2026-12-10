@@ -64,3 +64,9 @@ Se añadieron controles Cast para avanzar/retroceder diez segundos y detener vid
 - Persisten pausa, reanudación y detener. Este modo sigue siendo de video sin audio.
 
 Análisis sin incidencias y siete pruebas existentes aprobadas. Esas pruebas no certifican la selección de app, el temporizador durante captura real ni la recepción en Brave. La validación de navegador sigue pendiente por la restricción de acceso del entorno.
+
+## Brave y TV 1.2.1
+
+Se añadió «Mostrar Brave en la TV», un flujo explícito de dos pasos: abrir transmisión de Android y, tras volver, abrir Brave instalado en el celular. Cada paso requiere la acción del usuario. No se inventa conexión ni se abre automáticamente contenido privado. El estado de la duplicación debe comprobarse en Android/TV.
+
+La pantalla advierte que esta ruta puede duplicar toda la pantalla. Capturar únicamente Brave sigue disponible mediante el selector de una app del modo navegador local; no se anuncia esa captura como compatible con Google Cast. No hay prueba física de TV ni prueba de lanzamiento Brave en la interfaz de este entorno.

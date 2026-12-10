@@ -41,6 +41,11 @@ class MainActivity : FlutterFragmentActivity() {
             try {
                 if (castBridge.handle(call, result)) return@setMethodCallHandler
                 when (call.method) {
+                    "openBrave" -> {
+                        val intent = packageManager.getLaunchIntentForPackage("com.brave.browser")
+                            ?: throw IllegalStateException("Brave no está instalado o no está disponible en este perfil.")
+                        startActivity(intent); result.success(null)
+                    }
                     "openWifi" -> { startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)); result.success(null) }
                     "openSystemCast" -> {
                         val intent = Intent(android.provider.Settings.ACTION_CAST_SETTINGS)
