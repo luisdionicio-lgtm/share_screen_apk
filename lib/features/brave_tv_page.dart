@@ -18,7 +18,7 @@ class BraveTvPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Brave en tu TV')),
+    appBar: AppBar(title: const Text('Tus apps en la TV')),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -40,31 +40,31 @@ class BraveTvPage extends StatelessWidget {
         ),
         const SizedBox(height: 28),
         const Text(
-          '2. Abre Brave',
+          '2. Elige la aplicación',
           style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         const Text(
-          'Cuando hayas confirmado la duplicación en Android, abre Brave con este botón. ScreenLink no puede comprobar el estado de esa sesión del sistema.',
+          'Cuando hayas confirmado la duplicación en Android, elige y abre la aplicación con este botón. ScreenLink no puede comprobar el estado de esa sesión del sistema.',
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
-          onPressed: () => invoke(context, 'openBrave'),
+          onPressed: () => invoke(context, 'chooseApp'),
           icon: const Icon(Icons.open_in_new),
-          label: const Text('Abrir Brave'),
+          label: const Text('Elegir aplicación instalada'),
         ),
         const SizedBox(height: 24),
         const Text(
-          'Esta ruta puede mostrar toda la pantalla, incluidas notificaciones y otras apps. No limita la TV únicamente a Brave. El contenido protegido puede bloquearse.',
+          'Esta ruta puede mostrar toda la pantalla, incluidas notificaciones y otras apps. Abrir una aplicación no limita la captura a esa app. El contenido protegido puede bloquearse.',
         ),
         const Divider(height: 40),
         const Text(
-          '¿Quieres compartir solo Brave?',
+          '¿Quieres compartir solo una app?',
           style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         const Text(
-          'En el modo navegador local puedes elegir Una aplicación en Android 14+ y seleccionar Brave. El receptor debe ser un navegador WebRTC compatible abierto en la computadora; esto no convierte Google Cast en captura de una sola app.',
+          'En el modo navegador local puedes elegir Una aplicación en Android 14+ y seleccionar la aplicación permitida por Android. El receptor debe ser un navegador WebRTC compatible abierto en la computadora; esto no convierte Google Cast en captura de una sola app.',
         ),
         OutlinedButton(
           onPressed: () => Navigator.push(

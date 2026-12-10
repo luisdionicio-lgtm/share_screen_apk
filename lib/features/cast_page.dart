@@ -44,7 +44,7 @@ class _CastPageState extends State<CastPage> {
                 MaterialPageRoute(builder: (_) => const BraveTvPage()),
               ),
               icon: const Icon(Icons.tv),
-              label: const Text('Mostrar Brave en la TV'),
+              label: const Text('Mostrar una app en la TV'),
             ),
             OutlinedButton.icon(
               onPressed: () => Navigator.push(

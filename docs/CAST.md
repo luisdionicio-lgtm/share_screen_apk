@@ -70,3 +70,9 @@ Análisis sin incidencias y siete pruebas existentes aprobadas. Esas pruebas no 
 Se añadió «Mostrar Brave en la TV», un flujo explícito de dos pasos: abrir transmisión de Android y, tras volver, abrir Brave instalado en el celular. Cada paso requiere la acción del usuario. No se inventa conexión ni se abre automáticamente contenido privado. El estado de la duplicación debe comprobarse en Android/TV.
 
 La pantalla advierte que esta ruta puede duplicar toda la pantalla. Capturar únicamente Brave sigue disponible mediante el selector de una app del modo navegador local; no se anuncia esa captura como compatible con Google Cast. No hay prueba física de TV ni prueba de lanzamiento Brave en la interfaz de este entorno.
+
+## Selector de apps 1.2.2
+
+El flujo TV permite elegir actividades de aplicaciones instaladas que Android expone en el perfil actual con MAIN/LAUNCHER. La lista real se ordena por nombre y permite cancelar; abrir una app retirada o bloqueada devuelve error. No se solicita QUERY_ALL_PACKAGES. Se mantiene acceso específico a Brave por compatibilidad con el código anterior.
+
+El selector abre la app tras la conexión de pantalla que el usuario realiza en Android. No verifica esa conexión ni transforma duplicación completa de TV en captura aislada. El modo navegador local conserva el selector oficial de una sola app de Android 14+. Apps protegidas pueden no capturarse. Compilación y pruebas de la app se ejecutan; la interacción real del selector y TV siguen pendientes de validación.

@@ -41,6 +41,27 @@ class MainActivity : FlutterFragmentActivity() {
             try {
                 if (castBridge.handle(call, result)) return@setMethodCallHandler
                 when (call.method) {
+                    "chooseApp" -> {
+                        val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                        val apps = packageManager.queryIntentActivities(query, 0)
+                            .filter { it.activityInfo.exported && it.activityInfo.enabled && it.activityInfo.packageName != packageName }
+                            .distinctBy { "${it.activityInfo.packageName}/${it.activityInfo.name}" }
+                            .sortedBy { it.loadLabel(packageManager).toString().lowercase() }
+                        if (apps.isEmpty()) throw IllegalStateException("No se encontraron aplicaciones que se puedan abrir en este perfil.")
+                        val labels = apps.map { it.loadLabel(packageManager).toString() + "\n" + it.activityInfo.packageName }.toTypedArray()
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("Elegir aplicación")
+                            .setItems(labels) { _, index ->
+                                try {
+                                    val app = apps[index].activityInfo
+                                    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                                        .setComponent(android.content.ComponentName(app.packageName, app.name)))
+                                    result.success(null)
+                                } catch (e: Exception) { result.error("OPEN_APP", "No se pudo abrir la aplicación: ${e.message}", null) }
+                            }
+                            .setNegativeButton("Cancelar") { _, _ -> result.success(null) }
+                            .setOnCancelListener { result.success(null) }.show()
+                    }
                     "openBrave" -> {
                         val intent = packageManager.getLaunchIntentForPackage("com.brave.browser")
                             ?: throw IllegalStateException("Brave no está instalado o no está disponible en este perfil.")
