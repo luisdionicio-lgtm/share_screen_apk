@@ -50,3 +50,7 @@ app.*.map.json
 # Local diagnostic environments and artifacts
 .venv/
 releases/
+
+# Generated Android dependency build files
+**/android/.gradle/
+**/android/build/

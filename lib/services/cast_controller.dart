@@ -75,6 +75,14 @@ class CastController extends ChangeNotifier {
   );
   Future<void> togglePlayback() =>
       run(() => PlatformBridge.channel.invokeMethod('castPlayPause'));
+  Future<void> seek(int seconds) => run(
+    () => PlatformBridge.channel.invokeMethod('castSeek', {'seconds': seconds}),
+  );
+  Future<void> stopPlayback() => run(() async {
+    await PlatformBridge.channel.invokeMethod('castStop');
+    await _closeVideo();
+    selectedName = null;
+  });
   Future<void> disconnect() => run(() async {
     await PlatformBridge.channel.invokeMethod('castDisconnect');
     await _closeVideo();

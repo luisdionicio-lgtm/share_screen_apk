@@ -49,3 +49,9 @@ No hay una TV conectada en este entorno. El usuario realizará descubrimiento, c
 - El SDK de videos no equivale a duplicación de pantalla: esta última se delega de forma explícita a Android/Google Home cuando esté disponible.
 - No existe captura universal de una sola app hacia el receptor predeterminado.
 - No se promete operación totalmente offline, contenido protegido ni latencia cero.
+
+## Actualización local 1.1.1
+
+Se añadió el acceso «Compartir pantalla a Brave · red local» dentro de Conectar con tu TV. El celular sirve una página receptora temporal con URL aleatoria y señalización WebSocket local; MediaProjection y WebRTC envían video de pantalla completa con consentimiento. Incluye pausa, reanudación, detener y pantalla completa en el navegador. No incluye audio en este modo. No usa STUN/TURN ni un servidor externo.
+
+Se añadieron controles Cast para avanzar/retroceder diez segundos y detener video. Análisis y siete pruebas existentes aprobados; no cubren transmisión real hacia Brave. El entorno de este chat no tiene acceso a navegadores locales y Brave de computadora no figura entre las apps disponibles, por lo que no se afirma validación de extremo a extremo.

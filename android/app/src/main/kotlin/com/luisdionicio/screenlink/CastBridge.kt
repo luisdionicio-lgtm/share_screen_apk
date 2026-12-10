@@ -63,6 +63,23 @@ class CastBridge(private val activity: MainActivity) {
                     else result.error("CAST_CONTROL", "La TV no aceptó el control (${response.status.statusCode})", null)
                 }
             }
+            "castSeek" -> {
+                val remote = client()
+                val delta = call.argument<Number>("seconds")?.toLong() ?: 0L
+                val duration = remote.streamDuration
+                val target = (remote.approximateStreamPosition + delta * 1000).coerceAtLeast(0L)
+                val position = if (duration > 0) target.coerceAtMost(duration) else target
+                remote.seek(com.google.android.gms.cast.MediaSeekOptions.Builder().setPosition(position).build()).setResultCallback { response ->
+                    if (response.status.isSuccess) result.success(null)
+                    else result.error("CAST_SEEK", "No se pudo cambiar la posición (${response.status.statusCode})", null)
+                }
+            }
+            "castStop" -> {
+                client().stop().setResultCallback { response ->
+                    if (response.status.isSuccess) result.success(null)
+                    else result.error("CAST_STOP", "No se pudo detener el video", null)
+                }
+            }
             "castDisconnect" -> { context().sessionManager.endCurrentSession(true); result.success(null) }
             else -> return false
         }

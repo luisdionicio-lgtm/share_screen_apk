@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'browser_share_page.dart';
+
 import '../services/cast_controller.dart';
 import '../widgets/link_widgets.dart';
 import '../theme/screenlink_theme.dart';
@@ -35,6 +37,14 @@ class _CastPageState extends State<CastPage> {
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const BrowserSharePage()),
+              ),
+              icon: const Icon(Icons.web),
+              label: const Text('Compartir pantalla a Brave · red local'),
+            ),
             const Icon(Icons.cast_rounded, size: 76, color: Colors.cyanAccent),
             const SizedBox(height: 20),
             const Text(
@@ -99,6 +109,20 @@ class _CastPageState extends State<CastPage> {
                             c.playing ? Icons.pause : Icons.play_arrow,
                           ),
                           label: Text(c.playing ? 'Pausar' : 'Reproducir'),
+                        ),
+                        IconButton(
+                          tooltip: 'Retroceder 10 segundos',
+                          onPressed: c.busy ? null : () => c.seek(-10),
+                          icon: const Icon(Icons.replay_10),
+                        ),
+                        IconButton(
+                          tooltip: 'Avanzar 10 segundos',
+                          onPressed: c.busy ? null : () => c.seek(10),
+                          icon: const Icon(Icons.forward_10),
+                        ),
+                        TextButton(
+                          onPressed: c.busy ? null : c.stopPlayback,
+                          child: const Text('Detener video'),
                         ),
                         TextButton(
                           onPressed: c.busy ? null : c.disconnect,
